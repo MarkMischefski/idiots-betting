@@ -1092,9 +1092,9 @@ function buildWednesdayOptions() {
     return [];
   }
 
-  // Build all 13 weekly Wednesdays — use year/month/day constructor to avoid DST issues
+  // Build all 14 weekly Wednesdays — 14 to cover quarters that run slightly long
   var opts = [];
-  for(var i=0; i<13; i++) {
+  for(var i=0; i<14; i++) {
     var d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i*7);
     opts.push(toYMD(d));
   }
