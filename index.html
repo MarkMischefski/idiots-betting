@@ -1070,25 +1070,32 @@ function buildWednesdayOptions() {
     return weeks.length ? new Date(weeks[0]+'T12:00:00') : null;
   }
 
+  // Snap any date to its Wednesday (or next Wednesday if not already one)
+  function toWednesday(dt) {
+    var d = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
+    var diff = (3 - d.getDay() + 7) % 7;
+    d.setDate(d.getDate() + diff);
+    return d;
+  }
+
   // Derive this quarter's calendar start from Q1's anchor + 13-week blocks
   var q1Anchor = firstBetWeekForQ('Q1') || new Date();
-  var calStart = new Date(q1Anchor);
-  calStart.setDate(q1Anchor.getDate() + (qNum-1)*13*7);
+  var q1Wed = toWednesday(q1Anchor);
+  var calStart = new Date(q1Wed.getFullYear(), q1Wed.getMonth(), q1Wed.getDate() + (qNum-1)*13*7);
 
   // If this quarter already has bets, use actual first bet as start
   var qFirstBet = firstBetWeekForQ(currentQ);
-  var start = qFirstBet || calStart;
+  var start = qFirstBet ? toWednesday(qFirstBet) : calStart;
 
   // Future quarter with no bets yet and no known start: nothing to show
   if(!qFirstBet && !q1Anchor) {
     return [];
   }
 
-  // Build all 13 weekly options for the quarter (no future cap — show full quarter)
+  // Build all 13 weekly Wednesdays — use year/month/day constructor to avoid DST issues
   var opts = [];
   for(var i=0; i<13; i++) {
-    var d = new Date(start);
-    d.setDate(start.getDate() + i*7);
+    var d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i*7);
     opts.push(toYMD(d));
   }
   return opts;
