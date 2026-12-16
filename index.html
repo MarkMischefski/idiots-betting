@@ -194,7 +194,7 @@ tbody tr:hover td{background:var(--surface2);}
           <select id="edit-week"></select>
         </div>
         <div class="fg"><label>Quarter</label>
-          <select id="edit-quarter">
+          <select id="edit-quarter" onchange="buildEditWeekSelect(document.getElementById('edit-week').value)">
             <option value="Q1">Quarter 1</option><option value="Q2">Quarter 2</option>
             <option value="Q3">Quarter 3</option><option value="Q4">Quarter 4</option>
           </select>
@@ -1057,10 +1057,10 @@ function setDefaultQuarter() {
   if(sel) sel.value = active;
 }
 
-function buildWednesdayOptions() {
-  // Detect selected quarter
+function buildWednesdayOptions(qOverride) {
+  // Detect selected quarter (or use the one passed in, e.g. from the edit modal)
   var qSel = document.getElementById('f-quarter');
-  var currentQ = qSel ? qSel.value : 'Q1';
+  var currentQ = qOverride || (qSel ? qSel.value : 'Q1');
   var qNum = parseInt(currentQ.replace('Q',''),10)||1; // 1-4
 
   // Helper: first bet week for a given quarter
@@ -1124,8 +1124,11 @@ function buildWeekSelect() {
   if(prev && wednesdays.indexOf(prev) >= 0) {
     sel.value = prev;
   } else {
-    // Default to most recent week in the list (last entry is always closest to today)
-    sel.value = wednesdays[wednesdays.length-1] || '';
+    // Default to the current week: most recent Wednesday on or before today
+    var today = toYMD(new Date());
+    var pick = '';
+    wednesdays.forEach(function(w){ if(w <= today) pick = w; });
+    sel.value = pick || wednesdays[0] || '';
   }
 }
 
@@ -1494,6 +1497,17 @@ function onEditTypeChange() {
   document.getElementById('edit-team-wrap').style.display   = type==='boar' ? 'none' : '';
 }
 
+function buildEditWeekSelect(selectedWeek) {
+  var q = document.getElementById('edit-quarter').value || 'Q1';
+  var weeks = buildWednesdayOptions(q).slice();
+  // Also include any weeks already in the DB for this quarter, plus the currently selected week
+  bets.forEach(function(x){ if(x.quarter===q && weeks.indexOf(x.week)<0) weeks.push(x.week); });
+  if(selectedWeek && weeks.indexOf(selectedWeek)<0) weeks.push(selectedWeek);
+  weeks.sort();
+  var weekSel = document.getElementById('edit-week');
+  weekSel.innerHTML = weeks.map(function(w){ return '<option value="'+w+'"'+(w===selectedWeek?' selected':'')+'>Wed '+fmtDate(w)+'</option>'; }).join('');
+}
+
 function openEditModal(id) {
   var b = bets.find(function(x){ return x.id===id; });
   if(!b) return;
@@ -1508,14 +1522,8 @@ function openEditModal(id) {
   document.getElementById('edit-type').value = type;
 
   // Week select — all weeks in DB + this bet's week
-  var allWeeks = [];
-  bets.forEach(function(x){ if(allWeeks.indexOf(x.week)<0) allWeeks.push(x.week); });
-  if(allWeeks.indexOf(b.week)<0) allWeeks.push(b.week);
-  allWeeks.sort();
-  var weekSel = document.getElementById('edit-week');
-  weekSel.innerHTML = allWeeks.map(function(w){ return '<option value="'+w+'"'+(w===b.week?' selected':'')+'>Wed '+fmtDate(w)+'</option>'; }).join('');
-
   document.getElementById('edit-quarter').value = b.quarter||'Q1';
+  buildEditWeekSelect(b.week);
   document.getElementById('edit-comments').value = b.comments||'';
 
   // Bet/Boar fields
